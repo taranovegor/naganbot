@@ -177,41 +177,61 @@ func TestGameRepositoryStoresTheModeAndDefaultsExistingRowsToFixed(t *testing.T)
 
 func TestGameRepositoryGetActiveForChat(t *testing.T) {
 	f := newGameFixture(t)
-	idleSince := time.Now().Add(-domain.LobbyIdleTTL)
+	cutoff := domain.LobbyExpiryCutoff(time.Now())
+	longAgo, yesterday := cutoff.Add(-72*time.Hour), cutoff.Add(-time.Hour)
 
-	if _, err := f.gameRepo.GetActiveForChat(f.chatID, idleSince); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("expected no active game in an empty chat, got %v", err)
+	expectActive := func(t *testing.T, want *domain.Game, msg string) {
+		t.Helper()
+		got, err := f.gameRepo.GetActiveForChat(f.chatID, cutoff)
+		if err != nil {
+			t.Fatalf("%s: %v", msg, err)
+		}
+		if got.ID != want.ID {
+			t.Fatalf("%s: got game %s", msg, got.ID)
+		}
+	}
+	expectNone := func(t *testing.T, msg string) {
+		t.Helper()
+		if _, err := f.gameRepo.GetActiveForChat(f.chatID, cutoff); !errors.Is(err, gorm.ErrRecordNotFound) {
+			t.Fatalf("%s, got %v", msg, err)
+		}
 	}
 
-	stale := f.newGame(t, domain.GameModeFixed, time.Now().Add(-2*domain.LobbyIdleTTL))
-	f.join(t, stale, time.Now().Add(-2*domain.LobbyIdleTTL))
-	if _, err := f.gameRepo.GetActiveForChat(f.chatID, idleSince); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("expected a lobby idle for longer than the TTL to be skipped, got %v", err)
-	}
+	expectNone(t, "expected no active game in an empty chat")
 
-	f.join(t, stale, time.Now().Add(-time.Hour))
-	got, err := f.gameRepo.GetActiveForChat(f.chatID, idleSince)
-	if err != nil {
-		t.Fatalf("expected a recent join to revive the old lobby, got %v", err)
-	}
-	if got.ID != stale.ID {
-		t.Fatalf("expected the revived lobby, got %s", got.ID)
-	}
+	fixed := f.newGame(t, domain.GameModeFixed, longAgo)
+	f.join(t, fixed, longAgo)
+	f.join(t, fixed, longAgo)
+	expectActive(t, fixed, "expected a fixed lobby never to expire")
+	f.markPlayed(t, fixed, time.Now())
 
+	lonely := f.newGame(t, domain.GameModeCountdown, longAgo.Add(time.Minute))
+	f.join(t, lonely, longAgo)
+	expectActive(t, lonely, "expected a countdown lobby with a single player never to expire")
+	f.join(t, lonely, cutoff.Add(time.Minute))
+	expectActive(t, lonely, "expected a countdown lobby whose second player joined today to stay active")
+	f.markPlayed(t, lonely, time.Now())
+
+	pair := f.newGame(t, domain.GameModeCountdown, yesterday)
+	f.join(t, pair, yesterday)
+	f.join(t, pair, yesterday)
+	expectNone(t, "expected a countdown lobby whose second player joined before the cutoff to expire")
+
+	f.join(t, pair, yesterday)
+	expectActive(t, pair, "expected a countdown lobby with a running timer not to expire")
+	f.markPlayed(t, pair, time.Now())
+
+	abandoned := f.newGame(t, domain.GameModeFixed, longAgo.Add(-time.Hour))
+	f.join(t, abandoned, longAgo.Add(-time.Hour))
+	expectNone(t, "expected a lobby abandoned before a newer game was played not to be active")
+
+	older := f.newGame(t, domain.GameModeFixed, time.Now().Add(-time.Minute))
 	fresh := f.newGame(t, domain.GameModeFixed, time.Now())
-	got, err = f.gameRepo.GetActiveForChat(f.chatID, idleSince)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if got.ID != fresh.ID {
-		t.Fatalf("expected the newest active game to win, got %s", got.ID)
-	}
+	expectActive(t, fresh, "expected the newest active game to win")
 
 	f.markPlayed(t, fresh, time.Now())
-	f.markPlayed(t, stale, time.Now())
-	if _, err := f.gameRepo.GetActiveForChat(f.chatID, idleSince); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("expected played games not to be active, got %v", err)
-	}
+	f.markPlayed(t, older, time.Now())
+	expectNone(t, "expected played games not to be active")
 }
 
 func TestGameRepositoryHasPlayedSince(t *testing.T) {
@@ -243,36 +263,44 @@ func TestGameRepositoryHasPlayedSince(t *testing.T) {
 
 func TestGameRepositoryGetActiveCountdownGames(t *testing.T) {
 	f := newGameFixture(t)
-	idleSince := time.Now().Add(-domain.LobbyIdleTTL)
+	cutoff := domain.LobbyExpiryCutoff(time.Now())
+
+	played := f.newGame(t, domain.GameModeCountdown, cutoff.Add(-4*time.Hour))
+	f.markPlayed(t, played, time.Now())
 
 	countdown := f.newGame(t, domain.GameModeCountdown, time.Now())
 	f.join(t, countdown, time.Now().Add(-2*time.Minute))
 	f.join(t, countdown, time.Now().Add(-time.Minute))
 
 	f.newGame(t, domain.GameModeFixed, time.Now())
-	f.newGame(t, domain.GameModeCountdown, time.Now().Add(-2*domain.LobbyIdleTTL))
+	expired := f.newGame(t, domain.GameModeCountdown, cutoff.Add(-2*time.Hour))
+	f.join(t, expired, cutoff.Add(-2*time.Hour))
+	f.join(t, expired, cutoff.Add(-time.Hour))
 
-	played := f.newGame(t, domain.GameModeCountdown, time.Now())
-	f.markPlayed(t, played, time.Now())
+	running := f.newGame(t, domain.GameModeCountdown, cutoff.Add(-3*time.Hour))
+	for i := 3; i > 0; i-- {
+		f.join(t, running, cutoff.Add(-time.Duration(i)*time.Hour))
+	}
 
-	games, err := f.gameRepo.GetActiveCountdownGames(idleSince)
+	games, err := f.gameRepo.GetActiveCountdownGames(cutoff)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	var ours []*domain.Game
+	ours := map[string]*domain.Game{}
 	for _, game := range games {
 		if game.ChatID == f.chatID {
-			ours = append(ours, game)
+			ours[game.ID.String()] = game
 		}
 	}
-	if len(ours) != 1 || ours[0].ID != countdown.ID {
-		t.Fatalf("expected only the live countdown lobby, got %d games", len(ours))
+	live, ok := ours[countdown.ID.String()]
+	if len(ours) != 2 || !ok || ours[running.ID.String()] == nil {
+		t.Fatalf("expected the live lobby and the one with a running timer, got %d games", len(ours))
 	}
-	if len(ours[0].Gunslingers) != 2 {
-		t.Fatalf("expected the gunslingers to be preloaded, got %d", len(ours[0].Gunslingers))
+	if len(live.Gunslingers) != 2 {
+		t.Fatalf("expected the gunslingers to be preloaded, got %d", len(live.Gunslingers))
 	}
-	if !ours[0].Gunslingers[0].JoinedAt.Before(ours[0].Gunslingers[1].JoinedAt) {
+	if !live.Gunslingers[0].JoinedAt.Before(live.Gunslingers[1].JoinedAt) {
 		t.Fatal("expected the gunslingers ordered by join time")
 	}
 }

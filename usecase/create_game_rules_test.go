@@ -18,13 +18,13 @@ type scriptedGameRepo struct {
 	activeErr   error
 	playedToday bool
 
-	idleSince time.Time
-	since     time.Time
-	stored    *domain.Game
+	expiredBefore time.Time
+	since         time.Time
+	stored        *domain.Game
 }
 
-func (r *scriptedGameRepo) GetActiveForChat(_ int64, idleSince time.Time) (*domain.Game, error) {
-	r.idleSince = idleSince
+func (r *scriptedGameRepo) GetActiveForChat(_ int64, expiredBefore time.Time) (*domain.Game, error) {
+	r.expiredBefore = expiredBefore
 	if r.activeErr != nil {
 		return nil, r.activeErr
 	}
@@ -73,7 +73,7 @@ func TestCreateGameReturnsTheActiveGameWithoutCreatingAnother(t *testing.T) {
 	}
 }
 
-func TestCreateGameIgnoresLobbiesIdleForLongerThanTheTTL(t *testing.T) {
+func TestCreateGameIgnoresLobbiesExpiredAtTheLastMidnight(t *testing.T) {
 	repo := &scriptedGameRepo{}
 
 	before := time.Now()
@@ -81,12 +81,12 @@ func TestCreateGameIgnoresLobbiesIdleForLongerThanTheTTL(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	expected := before.Add(-domain.LobbyIdleTTL)
-	if repo.idleSince.Before(expected) || repo.idleSince.After(expected.Add(time.Minute)) {
-		t.Fatalf("expected the idle cutoff to be about %s, got %s", expected, repo.idleSince)
+	midnight := domain.StartOfDay(before)
+	if !repo.expiredBefore.Equal(midnight) && !repo.expiredBefore.Equal(midnight.AddDate(0, 0, 1)) {
+		t.Fatalf("expected lobbies to expire at today's midnight, got %s", repo.expiredBefore)
 	}
 	if repo.stored == nil {
-		t.Fatal("expected a new game to be stored when the old lobby is idle")
+		t.Fatal("expected a new game to be stored when the old lobby has expired")
 	}
 }
 

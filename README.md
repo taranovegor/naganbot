@@ -26,7 +26,9 @@ make container-pull
 Chat admins choose the mode with `/ngsettings`. The new mode is used from the next game.
 
 - Fixed (default): the game starts when the needed number of players has joined.
-- Countdown: the game starts by itself. When 3 players have joined, a timer starts, and every new join resets it. The timer is 60 minutes for 3 players, 30 for 4, and 15 for 5 or more. The game never waits past midnight, and it starts at once when 10 players have joined. A lobby with no new players for 6 hours stops blocking the chat.
+- Countdown: the game starts by itself. When 3 players have joined, a timer starts, and every new join resets it. The timer is 60 minutes for 3 players, 30 for 4, and 15 for 5 or more. The game never waits past midnight, and it starts at once when 10 players have joined.
+
+A fixed lobby waits until it is full, however long it takes. A countdown lobby with a single player waits for the second one as long as it takes; with two players it lasts until midnight, and then the next `/ngjoin` starts a new game.
 
 ## Randomness & Verification
 

@@ -44,7 +44,7 @@ func (uc *CreateGameUseCase) Execute(chatID int64, ownerID int64) (*domain.Game,
 
 	now := time.Now()
 
-	game, err := uc.gameRepo.GetActiveForChat(chatID, now.Add(-domain.LobbyIdleTTL))
+	game, err := uc.gameRepo.GetActiveForChat(chatID, domain.LobbyExpiryCutoff(now))
 	if err == nil {
 		return game, nil
 	}
@@ -52,7 +52,7 @@ func (uc *CreateGameUseCase) Execute(chatID int64, ownerID int64) (*domain.Game,
 		return nil, err
 	}
 
-	if uc.gameRepo.HasPlayedSince(chatID, startOfDay(now)) {
+	if uc.gameRepo.HasPlayedSince(chatID, domain.StartOfDay(now)) {
 		return nil, ErrGameCooldown
 	}
 
@@ -73,10 +73,4 @@ func (uc *CreateGameUseCase) Execute(chatID int64, ownerID int64) (*domain.Game,
 	}
 
 	return game, nil
-}
-
-func startOfDay(t time.Time) time.Time {
-	y, m, d := t.Date()
-
-	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
 }

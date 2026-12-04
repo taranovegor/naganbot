@@ -35,7 +35,7 @@ func NewStartDueGamesUseCase(
 // Execute returns the games it played and one joined error for the games that
 // failed. If someone else played a game first, that is not an error.
 func (uc *StartDueGamesUseCase) Execute(ctx context.Context, now time.Time) ([]StartedGame, error) {
-	games, err := uc.gameRepo.GetActiveCountdownGames(now.Add(-domain.LobbyIdleTTL))
+	games, err := uc.gameRepo.GetActiveCountdownGames(domain.LobbyExpiryCutoff(now))
 	if err != nil {
 		return nil, err
 	}

@@ -135,3 +135,16 @@ func TestGame_ShouldStart_Countdown(t *testing.T) {
 		t.Error("a full countdown game must start right away")
 	}
 }
+
+func TestStartOfDayAndLobbyExpiryCutoff(t *testing.T) {
+	loc := time.FixedZone("UTC+3", 3*60*60)
+	now := time.Date(2026, 12, 4, 15, 30, 0, 0, loc)
+	want := time.Date(2026, 12, 4, 0, 0, 0, 0, loc)
+
+	if got := StartOfDay(now); !got.Equal(want) {
+		t.Fatalf("StartOfDay: expected %s, got %s", want, got)
+	}
+	if got := LobbyExpiryCutoff(now); !got.Equal(want) {
+		t.Fatalf("LobbyExpiryCutoff: expected %s, got %s", want, got)
+	}
+}

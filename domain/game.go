@@ -25,12 +25,10 @@ type GameRepository interface {
 	GetByID(uuid.UUID) (*Game, error)
 	GetLatestGamesInChat(int64, int) ([]Game, error)
 	GetLatestForChat(int64) (*Game, error)
-	// GetActiveForChat returns the newest unplayed game in the chat. It skips
-	// lobbies with no activity since idleSince.
-	GetActiveForChat(chatID int64, idleSince time.Time) (*Game, error)
-	// GetActiveCountdownGames returns unplayed countdown games with their
-	// gunslingers. It skips games with no activity since idleSince.
-	GetActiveCountdownGames(idleSince time.Time) ([]*Game, error)
+	// GetActiveForChat returns the newest unplayed, not expired game in the chat.
+	GetActiveForChat(chatID int64, expiredBefore time.Time) (*Game, error)
+	// GetActiveCountdownGames returns unplayed, not expired countdown games with their gunslingers.
+	GetActiveCountdownGames(expiredBefore time.Time) ([]*Game, error)
 	Store(*Game) error
 	HasPlayedSince(chatID int64, since time.Time) bool
 }

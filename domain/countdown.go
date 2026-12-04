@@ -6,9 +6,8 @@ const (
 	CountdownMinPlayers = 3
 	CountdownMaxPlayers = 10
 
-	// LobbyIdleTTL is how long a lobby can stay without new players before it
-	// stops blocking its chat.
-	LobbyIdleTTL = 6 * time.Hour
+	// LobbyTimeoutPlayers is how many players a countdown lobby needs before it can expire.
+	LobbyTimeoutPlayers = 2
 )
 
 // CountdownWindow is how long a countdown lobby waits for more players.
@@ -24,6 +23,18 @@ func CountdownWindow(players int) time.Duration {
 	default:
 		return 15 * time.Minute
 	}
+}
+
+func StartOfDay(t time.Time) time.Time {
+	y, m, d := t.Date()
+
+	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
+}
+
+// LobbyExpiryCutoff: a countdown lobby without a running timer expires at the
+// midnight after its second player joined. Fixed lobbies never expire.
+func LobbyExpiryCutoff(now time.Time) time.Time {
+	return StartOfDay(now)
 }
 
 // NextMidnight returns the first midnight after t, in the same location as t.

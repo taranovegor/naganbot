@@ -48,23 +48,23 @@ func (repo GameRepository) GetLatestForChat(chatID int64) (*domain.Game, error) 
 	return &game, err
 }
 
-func (repo GameRepository) GetActiveForChat(chatID int64, idleSince time.Time) (*domain.Game, error) {
+func (repo GameRepository) GetActiveForChat(chatID int64, expiredBefore time.Time) (*domain.Game, error) {
 	var game domain.Game
 	err := repo.getQueryByChat(chatID).
-		Scopes(activeSince(idleSince)).
+		Scopes(notExpired(expiredBefore)).
 		Order("created_at DESC").
 		First(&game).
 		Error
 	return &game, err
 }
 
-func (repo GameRepository) GetActiveCountdownGames(idleSince time.Time) ([]*domain.Game, error) {
+func (repo GameRepository) GetActiveCountdownGames(expiredBefore time.Time) ([]*domain.Game, error) {
 	var games []*domain.Game
 	err := repo.orm.
 		Preload("Gunslingers", func(db *gorm.DB) *gorm.DB {
 			return db.Order("joined_at ASC")
 		}).
-		Scopes(activeSince(idleSince)).
+		Scopes(notExpired(expiredBefore)).
 		Where("mode = ?", domain.GameModeCountdown).
 		Find(&games).
 		Error
@@ -90,14 +90,21 @@ func (repo GameRepository) HasPlayedSince(chatID int64, since time.Time) bool {
 	return counter > 0
 }
 
-// activeSince keeps unplayed games that were created or joined after idleSince.
-func activeSince(idleSince time.Time) func(*gorm.DB) *gorm.DB {
+// notExpired keeps unplayed games, except countdown lobbies without a running
+// timer where domain.LobbyTimeoutPlayers joined before expiredBefore, and
+// lobbies abandoned before a newer game of the chat was played.
+func notExpired(expiredBefore time.Time) func(*gorm.DB) *gorm.DB {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.
 			Where("games.played_at IS NULL").
+			Where("NOT EXISTS (SELECT 1 FROM games AS later WHERE later.chat_id = games.chat_id AND later.played_at IS NOT NULL AND later.created_at > games.created_at)").
 			Where(
-				"games.created_at > ? OR EXISTS (SELECT 1 FROM gunslingers WHERE gunslingers.game_id = games.id AND gunslingers.joined_at > ?)",
-				idleSince, idleSince,
+				"games.mode <> ? "+
+					"OR (SELECT COUNT(*) FROM gunslingers WHERE gunslingers.game_id = games.id) >= ? "+
+					"OR (SELECT COUNT(*) FROM gunslingers WHERE gunslingers.game_id = games.id AND gunslingers.joined_at < ?) < ?",
+				domain.GameModeCountdown,
+				domain.CountdownMinPlayers,
+				expiredBefore, domain.LobbyTimeoutPlayers,
 			)
 	}
 }
