@@ -28,7 +28,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
-	if err := db.AutoMigrate(&domain.Chat{}, &domain.User{}, &domain.Game{}, &domain.Gunslinger{}, &domain.Duel{}); err != nil {
+	if err := db.AutoMigrate(&domain.Chat{}, &domain.User{}, &domain.Game{}, &domain.Gunslinger{}, &domain.Duel{}, &domain.YearRecapClaim{}); err != nil {
 		panic(err)
 	}
 
@@ -531,4 +531,73 @@ func TestDuelRepositoryHasPendingFrom(t *testing.T) {
 	if has, _ := repo.HasPendingFrom(chatID, challenger.ID, since); has {
 		t.Fatal("a closed duel must not count")
 	}
+}
+
+func TestYearRecapRepository(t *testing.T) {
+	f := newGameFixture(t)
+	repo := NewYearRecapRepository(f.tx)
+	from := time.Date(2025, time.January, 1, 0, 0, 0, 0, time.UTC)
+	to := from.AddDate(1, 0, 0)
+
+	var stored []*domain.Game
+	for _, playedAt := range []time.Time{to.Add(-time.Second), from, from.Add(-time.Second), to} {
+		game := f.newGame(t, domain.GameModeFixed, playedAt.Add(-time.Hour))
+		f.join(t, game, playedAt.Add(-time.Hour))
+		f.markPlayed(t, game, playedAt)
+		stored = append(stored, game)
+	}
+	f.newGame(t, domain.GameModeFixed, from.Add(time.Hour))
+
+	games, err := repo.GetPlayedGames(f.chatID, from, to)
+	if err != nil {
+		t.Fatalf("get played games: %v", err)
+	}
+	if len(games) != 2 || games[0].ID != stored[0].ID || games[1].ID != stored[3].ID {
+		t.Fatalf("expected the two games created in the year, oldest first, got %d", len(games))
+	}
+	if len(games[0].Gunslingers) != 1 || games[0].Gunslingers[0].Player.Username != "player" {
+		t.Fatalf("expected gunslingers with players, got %+v", games[0].Gunslingers)
+	}
+
+	played, declined, open := domain.NewDuel(f.chatID, *f.owner, *f.owner), domain.NewDuel(f.chatID, *f.owner, *f.owner), domain.NewDuel(f.chatID, *f.owner, *f.owner)
+	played.MarkAsPlayed(f.owner.ID, "")
+	declined.MarkAsDeclined()
+	for i, duel := range []*domain.Duel{played, declined, open} {
+		duel.CreatedAt = from.Add(time.Duration(i) * time.Hour)
+		if err := NewDuelRepository(f.tx).Store(duel); err != nil {
+			t.Fatalf("store duel: %v", err)
+		}
+	}
+	duels, err := repo.GetClosedDuels(f.chatID, from, to)
+	if err != nil {
+		t.Fatalf("get closed duels: %v", err)
+	}
+	if len(duels) != 2 || duels[0].ID != played.ID || duels[0].Challenger.Username != "owner" {
+		t.Fatalf("expected the played and the declined duel, got %d", len(duels))
+	}
+
+	for playedSince, want := range map[time.Time]bool{to: true, to.Add(time.Second): false} {
+		if late, err := repo.HasLateGame(f.chatID, from, to, playedSince); err != nil || late != want {
+			t.Fatalf("late game since %s: expected %t, got %t, err %v", playedSince, want, late, err)
+		}
+	}
+
+	claim := func(now time.Time, want bool) {
+		t.Helper()
+		if claimed, err := repo.Claim(f.chatID, 2025, now, now.Add(-time.Hour)); err != nil || claimed != want {
+			t.Fatalf("claim at %s: expected %t, got %t, err %v", now, want, claimed, err)
+		}
+	}
+	claim(to, true)
+	claim(to.Add(time.Minute), false)
+	claim(to.Add(2*time.Hour), true)
+	claim(to.Add(2*time.Hour+time.Minute), false)
+	if err := repo.Release(f.chatID, 2025); err != nil {
+		t.Fatalf("release: %v", err)
+	}
+	claim(to, true)
+	if err := repo.MarkSent(f.chatID, 2025, to); err != nil {
+		t.Fatalf("mark as sent: %v", err)
+	}
+	claim(to.Add(24*time.Hour), false)
 }

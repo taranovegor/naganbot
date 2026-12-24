@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <rect id="background" width="1080" height="1350" fill="#D8C5A3"/>
+  <g id="sign">
+    <path fill="#1E3C3A" d="M757.01 757.54L318.32 318.85L229.65 290.85L257.65 379.52L696.34 818.21Z"/>
+    <path fill="none" stroke="#D8C5A3" stroke-width="11.55" stroke-linejoin="round" d="M726.68 787.88L287.99 349.19"/>
+    <path fill="none" stroke="#1E3C3A" stroke-width="184.8" stroke-linejoin="round" d="M745.34 806.54L717.34 778.54"/>
+    <path fill="none" stroke="#1E3C3A" stroke-width="39.6" stroke-linejoin="round" d="M808.35 869.55L726.68 787.88"/>
+    <circle cx="815.35" cy="876.55" r="33" fill="#1E3C3A"/>
+    <path fill="#A61825" d="M383.66 818.21L822.35 379.52L850.35 290.85L761.68 318.85L322.99 757.54Z"/>
+    <path fill="none" stroke="#D8C5A3" stroke-width="11.55" stroke-linejoin="round" d="M353.32 787.88L792.01 349.19"/>
+    <path fill="none" stroke="#A61825" stroke-width="184.8" stroke-linejoin="round" d="M334.66 806.54L362.66 778.54"/>
+    <path fill="none" stroke="#A61825" stroke-width="39.6" stroke-linejoin="round" d="M271.65 869.55L353.32 787.88"/>
+    <circle cx="264.65" cy="876.55" r="33" fill="#A61825"/>
+  </g>
+  <g id="avatar">
+    <circle cx="540" cy="601.2" r="182.3" fill="#1B1216"/>
+    <circle cx="540" cy="601.2" r="168.3" fill="#D8C5A3"/>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <rect id="background" width="1080" height="1350" fill="#DFCB98"/>
+  <g id="sign">
+    <path fill="#C77F40" d="M840 339.2C840 361.2 790 385.2 740 385.2C740 385.2 660 385.2 660 385.2C660 385.2 660 385.2 660 385.2C654.48 385.2 650 380.72 650 375.2C650 375.2 650 339.2 650 339.2C650 339.2 650 303.2 650 303.2C650 297.68 654.48 293.2 660 293.2C660 293.2 660 293.2 660 293.2C660 293.2 740 293.2 740 293.2C790 293.2 840 317.2 840 339.2Z"/>
+    <path fill="#D4AB73" d="M641 293.2L641 385.2L613.25 385.2L613.25 293.2Z"/>
+    <circle cx="613.25" cy="321.95" r="5.75" fill="#DFCB98"/>
+    <circle cx="613.25" cy="356.45" r="5.75" fill="#DFCB98"/>
+    <path fill="none" stroke="#D4AB73" stroke-width="23" stroke-linejoin="round" d="M641 304.7L480.07 304.7"/>
+    <circle cx="480.07" cy="304.7" r="11.5" fill="#D4AB73"/>
+    <path fill="none" stroke="#D4AB73" stroke-width="23" stroke-linejoin="round" d="M641 339.2L251.5 339.2"/>
+    <circle cx="251.5" cy="339.2" r="11.5" fill="#D4AB73"/>
+    <path fill="none" stroke="#D4AB73" stroke-width="23" stroke-linejoin="round" d="M641 373.7L391.85 373.7"/>
+    <circle cx="391.85" cy="373.7" r="11.5" fill="#D4AB73"/>
+    <path fill="#C77F40" d="M240 863.2C240 841.2 290 817.2 340 817.2C340 817.2 420 817.2 420 817.2C420 817.2 420 817.2 420 817.2C425.52 817.2 430 821.68 430 827.2C430 827.2 430 863.2 430 863.2C430 863.2 430 899.2 430 899.2C430 904.72 425.52 909.2 420 909.2C420 909.2 420 909.2 420 909.2C420 909.2 340 909.2 340 909.2C290 909.2 240 885.2 240 863.2Z"/>
+    <path fill="#D4AB73" d="M439 909.2L439 817.2L466.75 817.2L466.75 909.2Z"/>
+    <circle cx="466.75" cy="880.45" r="5.75" fill="#DFCB98"/>
+    <circle cx="466.75" cy="845.95" r="5.75" fill="#DFCB98"/>
+    <path fill="none" stroke="#D4AB73" stroke-width="23" stroke-linejoin="round" d="M439 897.7L599.93 897.7"/>
+    <circle cx="599.93" cy="897.7" r="11.5" fill="#D4AB73"/>
+    <path fill="none" stroke="#D4AB73" stroke-width="23" stroke-linejoin="round" d="M439 863.2L828.5 863.2"/>
+    <circle cx="828.5" cy="863.2" r="11.5" fill="#D4AB73"/>
+    <path fill="none" stroke="#D4AB73" stroke-width="23" stroke-linejoin="round" d="M439 828.7L688.15 828.7"/>
+    <circle cx="688.15" cy="828.7" r="11.5" fill="#D4AB73"/>
+  </g>
+  <g id="avatar">
+    <circle cx="540" cy="601.2" r="182.3" fill="#1B1216"/>
+    <circle cx="540" cy="601.2" r="168.3" fill="#DFCB98"/>
+  </g>
+</svg>

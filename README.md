@@ -30,6 +30,16 @@ Chat admins choose the mode with `/ngsettings`. The new mode is used from the ne
 
 A fixed lobby waits until it is full, however long it takes. A countdown lobby with a single player waits for the second one as long as it takes; with two players it lasts until midnight, and then the next `/ngjoin` starts a new game.
 
+## Year recap
+
+The bot sends each chat an album of pictures about the year: how many games were played, the busiest month, the bloodiest weekday and the winners of each nomination.
+
+The album comes right after a game on 31 December. If there was no game that day, it comes after the first game in January. If a lobby from the old year is still open and its game is played after January, the album comes after that game.
+
+Chats with fewer than 10 games or 3 players in the year get one consolation picture. Chats with no games get nothing.
+
+If sending fails, the bot usually tries again after a later game. It does not retry when the album may have already arrived.
+
 ## Randomness & Verification
 
 The bot uses [drand](https://drand.love) as its source of randomness — a decentralized, publicly verifiable random beacon operated by Cloudflare, Protocol Labs, and others.

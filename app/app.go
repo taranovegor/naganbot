@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/taranovegor/naganbot/drand"
 	"github.com/taranovegor/naganbot/handler/callback"
 	"github.com/taranovegor/naganbot/handler/command"
+	"github.com/taranovegor/naganbot/recap"
 	"github.com/taranovegor/naganbot/repository"
 	"github.com/taranovegor/naganbot/service"
 	"github.com/taranovegor/naganbot/translator"
@@ -24,6 +26,12 @@ const maxOpenConns = 10
 
 const maxConcurrentHandlers = 64
 
+// telegramTimeout must be longer than the long polling for updates, which holds a request open for UpdatesTimeout.
+const telegramTimeout = 2 * UpdatesTimeout
+
+// UpdatesTimeout is how long Telegram waits for new updates before it sends an empty answer.
+const UpdatesTimeout = time.Minute
+
 type App struct {
 	orm        *gorm.DB
 	BotAPI     *tgbotapi.BotAPI
@@ -35,7 +43,7 @@ type App struct {
 	Callbacks  *callback.Registry
 
 	dueGames  *usecase.StartDueGamesUseCase
-	announcer *service.GameAnnouncer
+	announcer *recapAnnouncer
 }
 
 func New() (*App, error) {
@@ -44,7 +52,11 @@ func New() (*App, error) {
 		return nil, fmt.Errorf("connect to database: %w", err)
 	}
 
-	botAPI, err := tgbotapi.NewBotAPI(config.GetEnv(config.TelegramBotToken))
+	botAPI, err := tgbotapi.NewBotAPIWithClient(
+		config.GetEnv(config.TelegramBotToken),
+		tgbotapi.APIEndpoint,
+		&http.Client{Timeout: telegramTimeout},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("authorize telegram bot: %w", err)
 	}
@@ -58,7 +70,7 @@ func New() (*App, error) {
 	)
 
 	bot := service.NewBot(botAPI)
-	trans := translator.NewTranslator("ru", translator.GameTranslations)
+	trans := translator.NewTranslator("ru", translator.GameTranslations, translator.RecapTranslations)
 	locker := service.NewLocker()
 	uow := repository.NewGameplayUnitOfWork(orm)
 	drandClient := drand.NewClient()
@@ -70,7 +82,15 @@ func New() (*App, error) {
 		drandClient,
 	)
 
-	announcer := service.NewGameAnnouncer(bot, trans, time.Second)
+	painter, err := recap.NewPainter(trans, bot, botAPI.Self.UserName)
+	if err != nil {
+		return nil, fmt.Errorf("create recap painter: %w", err)
+	}
+	recaps := usecase.NewSendYearRecapUseCase(repository.NewYearRecapRepository(orm), chats, painter, bot, trans)
+	announcer := &recapAnnouncer{
+		resultAnnouncer: service.NewGameAnnouncer(bot, trans, time.Second),
+		recap:           recaps,
+	}
 
 	var (
 		createGame = usecase.NewCreateGameUseCase(locker, chats, games, users)

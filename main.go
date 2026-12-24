@@ -38,7 +38,7 @@ func main() {
 	defer stop()
 
 	u := tgbotapi.NewUpdate(0)
-	u.Timeout = 60
+	u.Timeout = int(app.UpdatesTimeout.Seconds())
 	u.AllowedUpdates = []string{tgbotapi.UpdateTypeMessage, tgbotapi.UpdateTypeCallbackQuery}
 
 	updates := a.BotAPI.GetUpdatesChan(u)
@@ -58,4 +58,5 @@ func main() {
 
 	a.Run(ctx, updates)
 	schedulerDone.Wait()
+	a.StopRecaps()
 }
