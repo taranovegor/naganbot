@@ -51,7 +51,12 @@ loop:
 		}
 	}
 
-	waitForHandlers(&wg, timeout)
+	waitWithTimeout(&wg, timeout, "update handlers")
+}
+
+// StopRecaps waits up to shutdownTimeout for the year recap that is being sent. No recap starts after this call.
+func (a *App) StopRecaps() {
+	a.announcer.stop(shutdownTimeout)
 }
 
 func safeExecute(fn func()) {
@@ -63,7 +68,7 @@ func safeExecute(fn func()) {
 	fn()
 }
 
-func waitForHandlers(wg *sync.WaitGroup, timeout time.Duration) {
+func waitWithTimeout(wg *sync.WaitGroup, timeout time.Duration, what string) {
 	done := make(chan struct{})
 	go func() {
 		wg.Wait()
@@ -73,6 +78,6 @@ func waitForHandlers(wg *sync.WaitGroup, timeout time.Duration) {
 	select {
 	case <-done:
 	case <-time.After(timeout):
-		log.Printf("timed out after %s waiting for in-flight update handlers", timeout)
+		log.Printf("timed out after %s waiting for in-flight %s", timeout, what)
 	}
 }

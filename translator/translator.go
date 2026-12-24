@@ -2,6 +2,7 @@ package translator
 
 import (
 	"fmt"
+	"maps"
 	"math/rand"
 	"strconv"
 	"strings"
@@ -99,9 +100,12 @@ func NewTranslator(
 		translations:  make(translations),
 	}
 
-	for _, translation := range storage {
-		for name, tpl := range translation {
-			trans.translations[name] = tpl
+	for _, source := range storage {
+		for locale, messages := range source {
+			if trans.translations[locale] == nil {
+				trans.translations[locale] = make(map[string]translation)
+			}
+			maps.Copy(trans.translations[locale], messages)
 		}
 	}
 

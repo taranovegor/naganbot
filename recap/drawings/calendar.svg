@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <rect id="background" width="1080" height="1350" fill="#CF9A68"/>
+  <g id="sheet">
+    <rect y="700.36" width="1080" height="649.64" fill="#EFD7B6"/>
+    <circle cx="30" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="90" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="150" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="210" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="270" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="330" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="390" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="450" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="510" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="570" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="630" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="690" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="750" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="810" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="870" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="930" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="990" cy="700.36" r="16.2" fill="#CF9A68"/>
+    <circle cx="1050" cy="700.36" r="16.2" fill="#CF9A68"/>
+  </g>
+  <rect id="stain" y="455.4" width="1080" height="16" fill="#320D17"/>
+</svg>

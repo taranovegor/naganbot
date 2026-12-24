@@ -14,6 +14,7 @@ func (a *App) Migrate() error {
 		&domain.Game{},
 		&domain.Gunslinger{},
 		&domain.Duel{},
+		&domain.YearRecapClaim{},
 	); err != nil {
 		return err
 	}

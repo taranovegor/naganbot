@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -514,8 +515,10 @@ func TestJoinHandlerExecuteCountdownTellsHowLongIsLeftOnceThereAreThree(t *testi
 	if len(msgs) != 2 {
 		t.Fatalf("expected the usual joining message plus the countdown status, got %d: %v", len(msgs), msgs)
 	}
+	// The game starts at midnight at the latest, so in the evening less than an hour is left.
+	untilMidnight := time.Until(domain.NextMidnight(time.Now())).Minutes()
 	want := trans.Get("countdown starts in", translator.Config{
-		Count: 60,
+		Count: min(60, max(int(math.Ceil(untilMidnight)), 1)),
 		Args:  map[string]string{"%max": "10"},
 	})
 	if msgs[1] != want {

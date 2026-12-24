@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <rect id="background" width="1080" height="1350" fill="#F2E7D2"/>
+  <g id="sign">
+    <circle cx="540" cy="601.2" r="250.8" fill="#A61825"/>
+    <circle cx="540" cy="601.2" r="229.02" fill="#F2E7D2"/>
+  </g>
+  <g id="avatar">
+    <circle cx="540" cy="601.2" r="182.3" fill="#A61825"/>
+    <circle cx="540" cy="601.2" r="168.3" fill="#F2E7D2"/>
+  </g>
+</svg>
