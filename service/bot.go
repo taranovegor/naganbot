@@ -11,7 +11,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"net/url"
 	"time"
 )
 
@@ -162,14 +161,12 @@ func (bot Bot) downloadImage(fileID string) (image.Image, error) {
 		return nil, err
 	}
 
-	client := http.Client{Timeout: avatarTimeout}
-	resp, err := client.Get(link)
+	req, err := http.NewRequest(http.MethodGet, link, nil)
 	if err != nil {
-		// The link contains the bot token, and url.Error prints the link.
-		var urlErr *url.Error
-		if errors.As(err, &urlErr) {
-			err = urlErr.Err
-		}
+		return nil, withoutURL(err)
+	}
+	resp, err := NewTelegramClient(avatarTimeout).Do(req)
+	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()

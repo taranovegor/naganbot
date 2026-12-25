@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
@@ -55,7 +54,7 @@ func New() (*App, error) {
 	botAPI, err := tgbotapi.NewBotAPIWithClient(
 		config.GetEnv(config.TelegramBotToken),
 		tgbotapi.APIEndpoint,
-		&http.Client{Timeout: telegramTimeout},
+		service.NewTelegramClient(telegramTimeout),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("authorize telegram bot: %w", err)
